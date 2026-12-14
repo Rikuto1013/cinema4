@@ -145,6 +145,14 @@ nav button[aria-current=true] svg{stroke:var(--red)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb b{position:absolute;right:-6px;top:-6px;background:var(--red);color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
 [hidden]{display:none!important}
+.creel{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 0;background:#000;scrollbar-width:none;min-height:70px}
+.creel::-webkit-scrollbar{display:none}
+.creel button{flex:none;width:72px;padding:0;min-height:0;text-align:center;color:#cbbfb0;font-size:11px}
+.creel img{width:72px;height:44px;object-fit:cover;border-radius:6px;display:block;margin-bottom:3px;background:#222}
+.creel .slot{flex:none;width:72px;height:44px;border:1px dashed #444;border-radius:6px;display:grid;place-items:center;color:#666;font-size:11px}
+.pill{background:var(--ink);color:#120e0c;border-radius:22px;padding:0 16px;font-weight:700;font-size:14px;min-height:40px}
+.dayh{grid-column:1/-1;margin:14px 0 -4px;font:800 18px/1.2 "Shippori Mincho B1";display:flex;justify-content:space-between;align-items:baseline}
+.dayh small{font:400 12px "Zen Kaku Gothic New";color:var(--dim)}
 .round{width:52px;height:52px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;color:#fff}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .flash.on{opacity:.55;transition:none}
@@ -207,9 +215,10 @@ nav button[aria-current=true] svg{stroke:var(--red)}
     <div class="msg" id="camMsg" hidden></div>
     <div class="bar" style="position:absolute;top:0;left:0;right:0">
       <button class="icon" id="camClose" style="background:#0008" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <span class="icon" id="camCount" style="background:#0008;font-size:13px"></span>
+      <button class="pill" id="camMake" hidden>映画にする ›</button>
     </div>
   </div>
+  <div class="creel" id="camReel"></div>
   <div class="camctl">
     <span class="side"><button class="thumb" id="camThumb" aria-label="リールに戻る" style="visibility:hidden"><img alt=""><b></b></button></span>
     <button class="ring" id="shoot" aria-label="撮影">
@@ -351,15 +360,20 @@ function renderReel(){
  $('nCuts').textContent=n;$('nSec').textContent=n?`本編 ${Math.round(sec)}秒`:'まだ何も撮っていません';
  $('dock').hidden=!n||$('vReel').hidden;$('makeSub').textContent=n?`${n}カット・約${Math.round(sec+(S.cards?6:0))}秒`:'';
  $('hint').hidden=!n||n>3;
+ if(!$('cam').hidden)renderCamReel();
  const th=$('camThumb');th.style.visibility=n?'visible':'hidden';if(n){th.querySelector('img').src=S.clips[n-1].thumb||'';th.querySelector('b').textContent=n}
  requestAnimationFrame(()=>{const l=st.querySelectorAll('.fr:not(.empty)');if(l.length)l[l.length-1].scrollIntoView({inline:'center',block:'nearest'})});
 }
 function renderWorks(){
  const g=$('works');g.innerHTML='';
  if(!S.movies.length){g.innerHTML='<div class="empty-works" style="grid-column:1/-1"><b>まだ上映作はありません</b>リールで撮って「映画にする」と、ここに並びます。</div>';return}
- [...S.movies].sort((a,b)=>b.at-a.at).forEach(m=>{const b=document.createElement('button');b.className='poster';
+ const wd='日月火水木金土';let last='';
+ [...S.movies].sort((a,b)=>b.at-a.at).forEach(m=>{const d=new Date(m.at),k=ymd(d);
+  if(k!==last){last=k;const h=document.createElement('div');h.className='dayh';const cnt=S.movies.filter(x=>ymd(new Date(x.at))===k).length;
+   h.innerHTML='<span></span><small></small>';h.firstChild.textContent=`${d.getMonth()+1}月${d.getDate()}日(${wd[d.getDay()]})`;h.lastChild.textContent=`${cnt}本`;g.append(h)}
+  const b=document.createElement('button');b.className='poster';
   b.innerHTML='<div class="pic"><h3></h3><p></p></div>';b.querySelector('.pic').style.backgroundImage=m.thumb?`url("${m.thumb}")`:'';
-  b.querySelector('h3').textContent=m.title;b.querySelector('p').textContent=`${ymd(new Date(m.at))} · ${Math.round(m.len)}秒`;
+  b.querySelector('h3').textContent=m.title;b.querySelector('p').textContent=`${hm(new Date(m.at))} · ${Math.round(m.len)}秒`;
   b.onclick=()=>openResult(m,false);g.append(b)});
 }
 function tab(w){$('vReel').hidden=w!=='r';$('vWorks').hidden=w!=='w';$('dock').hidden=w!=='r'||!S.clips.length;$('tReel').setAttribute('aria-current',w==='r');$('tWorks').setAttribute('aria-current',w==='w');if(w==='w')renderWorks()}
@@ -374,6 +388,13 @@ async function addClip(blob,start,dur,cap='',thumb){
 }
 
 /* ---------- camera ---------- */
+function renderCamReel(){
+ const r=$('camReel');r.innerHTML='';const n=S.clips.length;$('camMake').hidden=!n;
+ S.clips.forEach(c=>{const b=document.createElement('button');b.innerHTML='<img alt="">';b.querySelector('img').src=c.thumb||'';b.append(hm(new Date(c.at)));
+  b.onclick=()=>{closeCam();openClip(c)};r.append(b)});
+ const sl=document.createElement('div');sl.className='slot';sl.textContent='次の4秒';r.append(sl);
+ requestAnimationFrame(()=>r.scrollLeft=r.scrollWidth);
+}
 let stream=null,camRec=null;
 const canLiveCam=()=>{if(S.camMode==='native')return false;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return false;
  try{const fp=document.permissionsPolicy||document.featurePolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('camera'))return false}catch(e){}return true};
@@ -389,15 +410,16 @@ async function startStream(){
  const cv=$('camV');cv.srcObject=stream;cv.classList.toggle('mirror',S.facing==='user');try{await cv.play()}catch(e){}
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-async function openCam(){
- $('cam').hidden=false;$('camMsg').hidden=true;$('camHint').textContent=S.clips.length?'続けて撮れます':'押すと4秒だけ撮れます';$('camCount').textContent=`${S.clips.length}カット`;
+async function openCam(auto){
+ $('cam').hidden=false;$('camMsg').hidden=true;$('camHint').textContent=S.clips.length?'続けて撮れます':'押すと4秒だけ撮れます';renderCamReel();
  try{await startStream()}catch(e){
+  if(auto){$('cam').hidden=true;return}
   S.camMode='native';$('camMsg').hidden=false;
   $('camMsg').innerHTML='<div>この画面ではアプリ内カメラが使えません。<br>スマホのカメラで撮って、4秒を切り出します。<br><br><label for="capIn" class="big" style="display:grid;place-items:center;padding:0 20px;color:#120e0c">カメラを開く</label><br><label for="fileIn" style="text-decoration:underline">カメラロールから選ぶ</label></div>';
  }
 }
 function closeCam(){if(camRec&&camRec.state==='recording')camRec.stop();stopStream();$('cam').hidden=true}
-$('camClose').onclick=closeCam;$('camThumb').onclick=closeCam;
+$('camClose').onclick=closeCam;$('camMake').onclick=()=>{closeCam();$('makeBtn').click()};$('camThumb').onclick=closeCam;
 $('camFlip').onclick=async()=>{if(camRec&&camRec.state==='recording')return;S.facing=S.facing==='user'?'environment':'user';try{await startStream()}catch(e){toast('カメラを切り替えられませんでした')}};
 $('shoot').onclick=()=>{
  if(!stream){if(S.camMode==='native')$('capIn').click();return}
@@ -413,7 +435,7 @@ $('shoot').onclick=()=>{
   if(blob.size<1000){toast('うまく撮れませんでした。もう一度どうぞ');return}
   if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
   const fl=$('camFlash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
-  await addClip(blob,0,CLIP);$('camCount').textContent=`${S.clips.length}カット`;$('camHint').textContent='続けて撮れます。終わったら左下のサムネから戻れます'};
+  await addClip(blob,0,CLIP);renderCamReel();$('camHint').textContent='続けて撮れます。撮り終わったら右上の「映画にする」へ'};
  camRec.start(250);setTimeout(()=>{if(camRec.state==='recording')camRec.stop()},CLIP*1000+80);
 };
 
@@ -666,6 +688,12 @@ $('rsSave').onclick=async()=>{
  S.clips=(cl||[]).sort((a,b)=>a.order-b.order);S.movies=mv||[];renderReel();
 })();
 renderReel();
+// camera-first: in the installed/standalone page, open straight into the camera like a camera app
+let started=false;
+const autoCam=async()=>{if(started)return;started=true;if(inFrame||!canLiveCam())return;
+ try{const st=navigator.permissions&&await navigator.permissions.query({name:'camera'});if(st&&st.state==='denied')return}catch(e){}
+ openCam(true)};
+setTimeout(autoCam,350);
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
