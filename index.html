@@ -122,7 +122,47 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .toast{position:fixed;left:50%;bottom:calc(var(--sb) + 90px);transform:translateX(-50%);background:var(--ink);color:#120e0c;padding:10px 18px;border-radius:24px;font-size:14px;z-index:50;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html{touch-action:manipulation}
+button,label.rec,.fr{transition:transform .12s ease,opacity .2s}
+button:active,label.rec:active,.fr:active{transform:scale(.96)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;min-height:58px}
+nav button[aria-current=true] svg{stroke:var(--red)}
+.dock{padding:10px 20px 12px;background:linear-gradient(transparent,var(--bg) 30%);margin-top:-30px;position:relative}
+.dock[hidden]{display:none}
+.dock .big{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto}
+.dock .big small{font-weight:400;font-size:13px;opacity:.7}
+.home{display:flex;flex-direction:column;min-height:100%}
+.home .cta{flex:1;justify-content:center}
+.rec-hint{font-size:13px;color:var(--dim);text-align:center;margin:0}
+.screen,.sheet .panel{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+.sheet{animation:fade .2s}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+.grab{width:40px;height:5px;border-radius:3px;background:#4a3d38;margin:0 auto 14px}
+.camctl .side{width:60px;height:60px;display:grid;place-items:center}
+.thumb{width:52px;height:52px;border-radius:10px;overflow:hidden;border:2px solid #fff;background:#222;position:relative;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb b{position:absolute;right:-6px;top:-6px;background:var(--red);color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
+[hidden]{display:none!important}
+.round{width:52px;height:52px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;color:#fff}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.flash.on{opacity:.55;transition:none}
+.camhint{position:absolute;left:0;right:0;bottom:14%;text-align:center;font-size:13px;color:#fffc;text-shadow:0 1px 4px #000}
+.stage{position:relative}
+.sov{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.pbtn{pointer-events:auto;width:68px;height:68px;border-radius:50%;background:#000a;border:1.5px solid #fff8;display:grid;place-items:center;color:#fff}
+.pbtn[hidden]{display:none}
+.spct{position:absolute;left:12px;bottom:10px;font-size:12px;color:#fff;background:#000a;padding:3px 10px;border-radius:12px}
+.spct[hidden]{display:none}
+.stage .prog{position:absolute;left:0;right:0;bottom:0;margin:0;border-radius:0;height:3px;background:#ffffff22}
+.actions{display:flex;gap:10px;padding:10px 20px calc(var(--sb) + 12px);background:var(--bg);border-top:1px solid var(--line)}
+.actions .ghost{flex:0 0 auto;min-width:104px}
+.actions .big{flex:1}
+.edit .ctl{padding-bottom:16px}
+.sect{background:var(--sf);border-radius:16px;padding:4px 14px 14px;margin-top:12px}
+.sect .lab{margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -132,24 +172,24 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
     <button class="icon ghost" id="infoBtn" aria-label="使い方">?</button>
   </header>
   <main>
-    <section class="view" id="vReel">
+    <section class="view home" id="vReel">
       <div class="meta"><span><b id="nCuts">0</b>カット</span><span id="nSec">0秒 / 映画にするには1カットから</span></div>
       <div class="strip" id="strip"><div class="holes t"></div><div class="holes b"></div></div>
-      <p class="hint" id="hint">赤いボタンで4秒だけ撮れます。撮ったカットはタップで字幕をつけたり並べ替えたりできます。</p>
+      <p class="hint" id="hint">撮ったカットはタップすると、字幕をつけたり順番を入れ替えたりできます。</p>
       <div class="cta">
         <button class="rec" id="recBtn" aria-label="4秒撮る"></button>
-        <span class="lbl" id="recLbl">4秒撮る</span>
-        <label class="lbl" style="text-decoration:underline;min-height:44px;display:flex;align-items:center" for="fileIn" id="pickLbl">カメラロールから選ぶ</label>
-        <button class="big" id="makeBtn" disabled>映画にする</button>
+        <span class="lbl" id="recLbl">タップで4秒撮る</span>
+        <label class="lbl" style="text-decoration:underline;min-height:44px;display:flex;align-items:center;cursor:pointer" for="fileIn" id="pickLbl">カメラロールから選ぶ</label>
       </div>
     </section>
     <section class="view" id="vWorks" hidden>
       <div class="grid" id="works"></div>
     </section>
   </main>
+  <div class="dock" id="dock" hidden><button class="big" id="makeBtn">映画にする <small id="makeSub"></small></button></div>
   <nav>
-    <button id="tReel" aria-current="true">リール</button>
-    <button id="tWorks" aria-current="false">作品</button>
+    <button id="tReel" aria-current="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>リール</button>
+    <button id="tWorks" aria-current="false"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>作品</button>
   </nav>
 </div>
 
@@ -161,26 +201,28 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
   <div class="camwrap">
     <video id="camV" playsinline muted autoplay></video>
     <div class="lb t"></div><div class="lb b"></div>
+    <div class="flash" id="camFlash"></div>
     <div class="timer" id="camT" hidden>4</div>
+    <div class="camhint" id="camHint">押すと4秒だけ撮れます</div>
     <div class="msg" id="camMsg" hidden></div>
     <div class="bar" style="position:absolute;top:0;left:0;right:0">
-      <button class="icon" id="camClose" style="background:#0008">閉じる</button>
-      <button class="icon" id="camFlip" style="background:#0008">切替</button>
+      <button class="icon" id="camClose" style="background:#0008" aria-label="閉じる"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="icon" id="camCount" style="background:#0008;font-size:13px"></span>
     </div>
   </div>
   <div class="camctl">
-    <span style="width:60px;color:var(--dim);font-size:13px" id="camCount"></span>
+    <span class="side"><button class="thumb" id="camThumb" aria-label="リールに戻る" style="visibility:hidden"><img alt=""><b></b></button></span>
     <button class="ring" id="shoot" aria-label="撮影">
       <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/><circle id="arc" cx="42" cy="42" r="38" fill="none" stroke="#e5383b" stroke-width="4" stroke-dasharray="238.8" stroke-dashoffset="238.8"/></svg>
       <span class="dot"></span>
     </button>
-    <span style="width:60px"></span>
+    <span class="side"><button class="round" id="camFlip" aria-label="カメラ切り替え"><svg class="i" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></span>
   </div>
 </div>
 
 <!-- trim / clip sheet -->
 <div class="sheet" id="clipSheet" hidden>
-  <div class="panel">
+  <div class="panel"><div class="grab"></div>
     <h2 id="csTitle">このカット</h2>
     <video id="csV" playsinline muted loop></video>
     <div id="trimBox">
@@ -200,26 +242,32 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 </div>
 
 <!-- editor -->
-<div class="screen" id="edit" hidden>
-  <div class="bar"><button class="icon" id="edClose">戻る</button><h2>映画にする</h2><span style="width:56px"></span></div>
-  <div class="stage"><canvas id="out" width="1280" height="720"></canvas></div>
+<div class="screen edit" id="edit" hidden>
+  <div class="bar"><button class="icon" id="edClose" aria-label="戻る"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>映画にする</h2><span style="width:44px"></span></div>
+  <div class="stage"><canvas id="out" width="1280" height="720"></canvas>
+    <div class="sov"><button class="pbtn" id="stagePlay" aria-label="試写"><svg class="i" viewBox="0 0 24 24" style="fill:#fff;stroke:none;width:28px;height:28px"><path d="M8 5l12 7-12 7z"/></svg></button></div>
+    <span class="spct" id="spct" hidden></span>
+    <div class="prog"><i id="pg"></i></div>
+  </div>
   <div class="ctl">
     <div class="lab" style="margin-top:4px">色調</div>
     <div class="chips" id="looks"></div>
+    <div class="sect">
     <div class="lab">画面</div>
     <div class="seg" id="fmt"><button data-f="w" aria-pressed="true">横 16:9</button><button data-f="h" aria-pressed="false">シネスコ</button><button data-f="v" aria-pressed="false">縦</button></div>
-    <label class="field">タイトル<input type="text" id="ttl" maxlength="24"></label>
+    <label class="field">タイトル<input type="text" id="ttl" maxlength="24" enterkeyhint="done"></label>
     <label class="field">監督(なくてもOK)<input type="text" id="dir" maxlength="20" placeholder="あなたの名前"></label>
+    </div><div class="sect">
     <div class="lab">音</div>
     <div class="toggles"><button class="tg" id="tgMusic" aria-pressed="true">BGM</button><button class="tg" id="tgSound" aria-pressed="false">撮影時の音</button><button class="tg" id="tgCards" aria-pressed="true">タイトルと「終」</button></div>
     <div class="lab">文字</div>
     <div class="toggles"><button class="tg" id="tgStamp" aria-pressed="true">日付スタンプ</button><button class="tg" id="tgRoll" aria-pressed="false">エンドロール風</button></div>
-    <div class="row">
-      <button class="ghost" id="play">▶ 試写</button>
-      <button class="big" id="exp">書き出す</button>
     </div>
-    <div class="prog"><i id="pg"></i></div>
     <div class="status" id="st"></div>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="play">▶ 試写</button>
+    <button class="big" id="exp">書き出す</button>
   </div>
 </div>
 
@@ -238,7 +286,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 
 <!-- info -->
 <div class="sheet" id="info" hidden>
-  <div class="panel">
+  <div class="panel"><div class="grab"></div>
     <h2>使い方</h2>
     <p style="margin:0;color:var(--dim);font-size:15px">① 赤いボタンで4秒ずつ撮る(何カットでも)。<br>② カットをタップして字幕や順番を整える。<br>③「映画にする」で色調と画面を選び、書き出す。<br><br>ホーム画面に追加するとアプリのように全画面で使えます(iPhoneは共有→「ホーム画面に追加」)。撮ったものはこの端末の中だけに保存されます。</p>
     <div class="row"><button class="big" id="infoOk">閉じる</button></div>
@@ -301,8 +349,9 @@ function renderReel(){
  for(let i=0;i<slots;i++){const e=document.createElement('div');e.className='fr empty';e.innerHTML='<div><span>4</span>秒</div>';st.append(e)}
  const n=S.clips.length,sec=S.clips.reduce((a,c)=>a+c.dur,0);
  $('nCuts').textContent=n;$('nSec').textContent=n?`本編 ${Math.round(sec)}秒`:'まだ何も撮っていません';
- $('makeBtn').disabled=!n;$('makeBtn').textContent=n?`${n}カットを映画にする`:'映画にする';
- $('hint').hidden=n>2;
+ $('dock').hidden=!n||$('vReel').hidden;$('makeSub').textContent=n?`${n}カット・約${Math.round(sec+(S.cards?6:0))}秒`:'';
+ $('hint').hidden=!n||n>3;
+ const th=$('camThumb');th.style.visibility=n?'visible':'hidden';if(n){th.querySelector('img').src=S.clips[n-1].thumb||'';th.querySelector('b').textContent=n}
  requestAnimationFrame(()=>{const l=st.querySelectorAll('.fr:not(.empty)');if(l.length)l[l.length-1].scrollIntoView({inline:'center',block:'nearest'})});
 }
 function renderWorks(){
@@ -313,7 +362,7 @@ function renderWorks(){
   b.querySelector('h3').textContent=m.title;b.querySelector('p').textContent=`${ymd(new Date(m.at))} · ${Math.round(m.len)}秒`;
   b.onclick=()=>openResult(m,false);g.append(b)});
 }
-function tab(w){$('vReel').hidden=w!=='r';$('vWorks').hidden=w!=='w';$('tReel').setAttribute('aria-current',w==='r');$('tWorks').setAttribute('aria-current',w==='w');if(w==='w')renderWorks()}
+function tab(w){$('vReel').hidden=w!=='r';$('vWorks').hidden=w!=='w';$('dock').hidden=w!=='r'||!S.clips.length;$('tReel').setAttribute('aria-current',w==='r');$('tWorks').setAttribute('aria-current',w==='w');if(w==='w')renderWorks()}
 $('tReel').onclick=()=>tab('r');$('tWorks').onclick=()=>tab('w');
 $('infoBtn').onclick=()=>$('info').hidden=false;$('infoOk').onclick=()=>$('info').hidden=true;
 
@@ -341,14 +390,14 @@ async function startStream(){
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 async function openCam(){
- $('cam').hidden=false;$('camMsg').hidden=true;$('camCount').textContent=`${S.clips.length}カット`;
+ $('cam').hidden=false;$('camMsg').hidden=true;$('camHint').textContent=S.clips.length?'続けて撮れます':'押すと4秒だけ撮れます';$('camCount').textContent=`${S.clips.length}カット`;
  try{await startStream()}catch(e){
   S.camMode='native';$('camMsg').hidden=false;
   $('camMsg').innerHTML='<div>この画面ではアプリ内カメラが使えません。<br>スマホのカメラで撮って、4秒を切り出します。<br><br><label for="capIn" class="big" style="display:grid;place-items:center;padding:0 20px;color:#120e0c">カメラを開く</label><br><label for="fileIn" style="text-decoration:underline">カメラロールから選ぶ</label></div>';
  }
 }
 function closeCam(){if(camRec&&camRec.state==='recording')camRec.stop();stopStream();$('cam').hidden=true}
-$('camClose').onclick=closeCam;
+$('camClose').onclick=closeCam;$('camThumb').onclick=closeCam;
 $('camFlip').onclick=async()=>{if(camRec&&camRec.state==='recording')return;S.facing=S.facing==='user'?'environment':'user';try{await startStream()}catch(e){toast('カメラを切り替えられませんでした')}};
 $('shoot').onclick=()=>{
  if(!stream){if(S.camMode==='native')$('capIn').click();return}
@@ -358,12 +407,13 @@ $('shoot').onclick=()=>{
  camRec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  const arc=$('arc'),tm=$('camT'),ring=$('shoot');ring.classList.add('on');tm.hidden=false;
  const t0=performance.now();let raf;
- const tick=()=>{const p=Math.min(1,(performance.now()-t0)/(CLIP*1000));arc.style.strokeDashoffset=238.8*(1-p);tm.textContent=Math.max(1,Math.ceil(CLIP*(1-p)));if(p<1)raf=requestAnimationFrame(tick)};tick();
+ $('camHint').textContent='';const tick=()=>{const p=Math.min(1,(performance.now()-t0)/(CLIP*1000));arc.style.strokeDashoffset=238.8*(1-p);tm.textContent=Math.max(1,Math.ceil(CLIP*(1-p)));if(p<1)raf=requestAnimationFrame(tick)};tick();
  camRec.onstop=async()=>{cancelAnimationFrame(raf);ring.classList.remove('on');tm.hidden=true;arc.style.strokeDashoffset=238.8;
   const blob=new Blob(chunks,{type:camRec.mimeType||mime||'video/webm'});
   if(blob.size<1000){toast('うまく撮れませんでした。もう一度どうぞ');return}
   if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
-  await addClip(blob,0,CLIP);$('camCount').textContent=`${S.clips.length}カット`;toast('1カット撮れました',1400)};
+  const fl=$('camFlash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
+  await addClip(blob,0,CLIP);$('camCount').textContent=`${S.clips.length}カット`;$('camHint').textContent='続けて撮れます。終わったら左下のサムネから戻れます'};
  camRec.start(250);setTimeout(()=>{if(camRec.state==='recording')camRec.stop()},CLIP*1000+80);
 };
 
@@ -383,6 +433,8 @@ $('trim').oninput=updTrim;
 $('csV').ontimeupdate=()=>{if(!cs)return;const v=$('csV');if(v.currentTime>cs.start+CLIP||v.currentTime<cs.start-.3)v.currentTime=cs.start};
 const closeSheet=()=>{$('clipSheet').hidden=true;$('csV').pause();cs=null};
 $('csCancel').onclick=closeSheet;
+$('clipSheet').addEventListener('click',e=>{if(e.target===$('clipSheet'))closeSheet()});
+$('info').addEventListener('click',e=>{if(e.target===$('info'))$('info').hidden=true});
 $('csOk').onclick=async()=>{const o=cs;if(!o)return;const cap=$('cap').value.trim();const dur=Math.min(CLIP,o.full||CLIP);closeSheet();
  if(o.isNew){toast('リールに追加しています…',1200);await addClip(o.blob,o.start||0,dur,cap)}
  else{const c=o.clip;const moved=Math.abs((c.start||0)-(o.start||0))>.05;c.cap=cap;c.start=o.start||0;c.dur=dur;
@@ -525,7 +577,8 @@ async function perform(mode){
  }
  if(ac&&S.music)score(ac,mix,ac.currentTime+.05,total,look.mood);
  const T0=performance.now();let done=0;
- const prog=()=>{pg.style.width=Math.min(100,(done+(performance.now()-segStart)/1000)/total*100)+'%'};
+ const spct=$('spct');$('stagePlay').hidden=true;spct.hidden=false;
+ const prog=()=>{const f=Math.min(1,(done+(performance.now()-segStart)/1000)/total);pg.style.width=f*100+'%';spct.textContent=(mode==='rec'?'書き出し中 ':'試写中 ')+Math.round(f*100)+'%'};
  let segStart=T0;
  const frame=()=>new Promise(r=>requestAnimationFrame(r));
  st.textContent=mode==='rec'?'書き出し中… 画面を閉じずにお待ちください':'試写中';
@@ -560,6 +613,7 @@ async function perform(mode){
  if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}
  cleanup();
  function cleanup(){vids.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});if(ac)setTimeout(()=>ac.close(),300);run=null;
+  $('stagePlay').hidden=false;$('spct').hidden=true;
   $('play').textContent='▶ 試写';$('exp').disabled=false;$('exp').textContent='書き出す';st.textContent=R.stop?'止めました':'';pg.style.width='0';drawPoster()}
 }
 async function posterOf(L,look,m){ // vertical poster thumb from first clip
@@ -586,7 +640,7 @@ $('dir').onchange=()=>{try{localStorage.setItem('c4dir',$('dir').value.trim())}c
 const TITLES=['ある日の記録','きみのいた季節','光のほうへ','なんでもない日','またね、また明日','風のゆくえ','ぼくらの四秒間'];
 $('makeBtn').onclick=()=>{$('edit').hidden=false;if(!$('ttl').value)$('ttl').value=TITLES[Math.floor(Math.random()*TITLES.length)];$('dir').value=$('dir').value||S.dir;drawPoster()};
 $('edClose').onclick=()=>{if(run)run.stop=true;$('edit').hidden=true};
-$('play').onclick=()=>perform('play');
+$('play').onclick=()=>perform('play');$('stagePlay').onclick=()=>perform('play');
 $('exp').onclick=()=>perform('rec');
 
 /* ---------- result ---------- */
