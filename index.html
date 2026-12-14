@@ -171,6 +171,17 @@ nav button[aria-current=true] svg{stroke:var(--red)}
 .sect{background:var(--sf);border-radius:16px;padding:4px 14px 14px;margin-top:12px}
 .sect .lab{margin-top:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (orientation:landscape) and (max-height:560px){
+ #cam{flex-direction:row}
+ #cam .camwrap{flex:1}
+ #cam .creel{display:none}
+ #cam .camctl{flex-direction:column-reverse;justify-content:space-around;padding:calc(var(--st) + 12px) calc(env(safe-area-inset-right,0px) + 14px) calc(var(--sb) + 12px) 14px;width:auto}
+ #cam .bar{padding-left:calc(env(safe-area-inset-left,0px) + 12px)}
+ #cam .lb{height:8%}
+ #cam .timer{top:10%}
+ #cam .camhint{bottom:8%}
+ .edit .stage canvas{max-height:46vh}
+}
 </style>
 </head>
 <body>
@@ -202,6 +213,7 @@ nav button[aria-current=true] svg{stroke:var(--red)}
 </div>
 
 <input type="file" id="fileIn" class="vh" accept="video/*">
+<input type="file" id="songIn" class="vh" accept="audio/*,.mp3,.m4a,.aac,.wav">
 <input type="file" id="capIn" class="vh" accept="video/*" capture="environment">
 
 <!-- camera -->
@@ -268,7 +280,18 @@ nav button[aria-current=true] svg{stroke:var(--red)}
     <label class="field">監督(なくてもOK)<input type="text" id="dir" maxlength="20" placeholder="あなたの名前"></label>
     </div><div class="sect">
     <div class="lab">音</div>
-    <div class="toggles"><button class="tg" id="tgMusic" aria-pressed="true">BGM</button><button class="tg" id="tgSound" aria-pressed="false">撮影時の音</button><button class="tg" id="tgCards" aria-pressed="true">タイトルと「終」</button></div>
+    <div class="seg" id="bgm"><button data-b="auto" aria-pressed="true">おまかせBGM</button><button data-b="song" aria-pressed="false">好きな曲</button><button data-b="none" aria-pressed="false">なし</button></div>
+    <div id="songBox" hidden>
+      <label for="songIn" class="ghost" id="songPick" style="display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;cursor:pointer">曲を選ぶ(mp3・m4aなど)</label>
+      <div id="songCtl" hidden>
+        <label class="field">曲のどこから使うか <span id="songTxt"></span><input type="range" id="songOff" min="0" max="0" step="0.5" value="0"></label>
+        <button class="ghost" id="songTry" style="width:100%;margin-top:6px">▶ この位置から10秒聴く</button>
+      </div>
+      <p class="status" style="margin:6px 0 0">スマホに保存してある音楽ファイルが使えます。Apple MusicやSpotifyの曲は、著作権保護のため選べません。</p>
+    </div>
+    <div class="toggles" style="margin-top:10px"><button class="tg" id="tgSound" aria-pressed="false">撮影時の音</button></div>
+    <div class="lab">演出</div>
+    <div class="toggles"><button class="tg" id="tgCards" aria-pressed="true">タイトルと「終」</button><button class="tg" id="tgFade" aria-pressed="true">つなぎを暗転</button><button class="tg" id="tgVig" aria-pressed="true">ふちを暗く</button></div>
     <div class="lab">文字</div>
     <div class="toggles"><button class="tg" id="tgStamp" aria-pressed="true">日付スタンプ</button><button class="tg" id="tgRoll" aria-pressed="false">エンドロール風</button></div>
     </div>
@@ -316,7 +339,7 @@ const LOOKS=[
  {id:'dusk',n:'夕暮れ',sw:'linear-gradient(135deg,#f6c177,#8a3b4a)',lift:[.07,.04,.03],gain:[1.08,.97,.8],gam:[1,1,1.05],sat:.85,con:1.04,sh:[.02,0,.03],hi:[.06,.02,-.03],gr:.06,vg:.5,mood:'maj'},
  {id:'dream',n:'夢',sw:'linear-gradient(135deg,#f4d3e8,#8fb6d9)',lift:[.09,.07,.11],gain:[1.04,1.0,1.06],gam:[.95,.95,.95],sat:.78,con:.9,sh:[.01,0,.04],hi:[.03,.02,.03],gr:.035,vg:.35,mood:'maj'},
 ];
-const S={clips:[],movies:[],look:'retro',fmt:'w',music:true,sound:false,cards:true,stamp:true,roll:false,camMode:null,facing:'environment',dir:''};
+const S={clips:[],movies:[],look:'retro',fmt:'w',bgm:'auto',song:null,songOff:0,fade:true,vig:true,sound:false,cards:true,stamp:true,roll:false,camMode:null,facing:'environment',dir:''};
 try{S.dir=localStorage.getItem('c4dir')||''}catch(e){}
 
 /* ---------- storage ---------- */
@@ -510,7 +533,7 @@ function drawFrame(L,v,look,fade,t){
   const s=va>ta?[ta/va,1]:[1,va/ta],o=va>ta?[(1-ta/va)/2,0]:[0,(1-va/ta)/2];
   gl.uniform2fv(U.s,s);gl.uniform2fv(U.o,o);gl.uniform2f(U.r,L.pw,L.ph);gl.uniform1i(U.t,0);
   gl.uniform3fv(U.lf,look.lift);gl.uniform3fv(U.gn,look.gain);gl.uniform3fv(U.gm,look.gam);gl.uniform3fv(U.sh,look.sh);gl.uniform3fv(U.hi,look.hi);
-  gl.uniform1f(U.sa,look.sat);gl.uniform1f(U.co,look.con);gl.uniform1f(U.gr,look.gr);gl.uniform1f(U.vg,look.vg);gl.uniform1f(U.fd,fade);gl.uniform1f(U.tm,Math.floor(t*24)%97);gl.uniform1f(U.ca,look.ca||0);gl.uniform1f(U.sf,look.sf||0);gl.uniform1f(U.lk,look.lk||0);gl.uniform1f(U.fl,look.fl||0);gl.uniform1f(U.tt,t);
+  gl.uniform1f(U.sa,look.sat);gl.uniform1f(U.co,look.con);gl.uniform1f(U.gr,look.gr);gl.uniform1f(U.vg,S.vig?look.vg:0);gl.uniform1f(U.fd,fade);gl.uniform1f(U.tm,Math.floor(t*24)%97);gl.uniform1f(U.ca,look.ca||0);gl.uniform1f(U.sf,look.sf||0);gl.uniform1f(U.lk,look.lk||0);gl.uniform1f(U.fl,look.fl||0);gl.uniform1f(U.tt,t);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);ox.drawImage(glc,L.px,L.py);
  }else{
   let sw=v.videoWidth,shh=v.videoHeight,sx=0,sy=0;if(va>ta){sw=shh*ta;sx=(v.videoWidth-sw)/2}else{shh=sw/ta;sy=(v.videoHeight-shh)/2}
@@ -572,7 +595,7 @@ function lookObj(){return LOOKS.find(l=>l.id===S.look)}
 function meta(){const ds=S.clips.map(c=>c.at);const a=new Date(Math.min(...ds)),b=new Date(Math.max(...ds));
  return{title:$('ttl').value.trim()||'無題',dir:$('dir').value.trim(),date:ymd(a)===ymd(b)?jdate(a):`${jdate(a)} 〜 ${jdate(b)}`,foot:`${S.clips.length} SCENES · 4秒シネマ`,credits:credits()}}
 function credits(){const n=$('dir').value.trim()||'わたし';const caps=S.clips.map(c=>c.cap).filter(Boolean);
- const base=[`企画 ${n}`,`撮影 ${n}`,...caps.map(c=>`出演 ${c}`),`編集 ${n}`,`音楽 4秒シネマ`,`監督 ${n}`,`提供 ${n}`];return base}
+ const base=[`企画 ${n}`,`撮影 ${n}`,...caps.map(c=>`出演 ${c}`),`編集 ${n}`,`音楽 ${S.bgm==='song'&&S.song?S.song.name:'4秒シネマ'}`,`監督 ${n}`,`提供 ${n}`];return base}
 function segments(){const s=[];if(S.cards)s.push({k:'title',d:3.2});S.clips.forEach((c,i)=>s.push({k:'clip',c,i,d:c.dur}));if(S.cards)s.push({k:'end',d:3});return s}
 async function perform(mode){
  if(run){run.stop=true;return}
@@ -597,7 +620,10 @@ async function perform(mode){
    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.start(500);mime=rec.mimeType||mime}
   catch(e){st.textContent='この端末では書き出しに対応していません。試写はできます。';cleanup();return}
  }
- if(ac&&S.music)score(ac,mix,ac.currentTime+.05,total,look.mood);
+ if(ac&&S.bgm==='auto')score(ac,mix,ac.currentTime+.05,total,look.mood);
+ if(ac&&S.bgm==='song'&&S.song){try{const buf=await ac.decodeAudioData(S.song.data.slice(0));const t0=ac.currentTime+.05,src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.9,t0+.8);g.gain.setValueAtTime(.9,Math.max(t0+.9,t0+total-2.2));g.gain.linearRampToValueAtTime(0,t0+total);
+  src.connect(g);g.connect(mix);src.start(t0,Math.min(S.songOff,Math.max(0,buf.duration-1)));src.stop(t0+total+.1)}catch(e){st.textContent='曲を読み込めませんでした'}}
  const T0=performance.now();let done=0;
  const spct=$('spct');$('stagePlay').hidden=true;spct.hidden=false;
  const prog=()=>{const f=Math.min(1,(done+(performance.now()-segStart)/1000)/total);pg.style.width=f*100+'%';spct.textContent=(mode==='rec'?'書き出し中 ':'試写中 ')+Math.round(f*100)+'%'};
@@ -616,7 +642,7 @@ async function perform(mode){
    while(!R.stop){
     const lt=Math.max(0,v.currentTime-(c.start||0)),wall=(performance.now()-w0)/1000;
     if(lt>=s.d-.02||v.ended||wall>s.d+1.5)break;
-    const fade=Math.max(0,Math.min(1,lt/.35,(s.d-lt)/.35));
+    const fade=S.fade?Math.max(0,Math.min(1,lt/.35,(s.d-lt)/.35)):1;
     drawFrame(L,v,look,fade,wall);overlay(L,c,s.i,Math.min(1,lt/.6,(s.d-lt)/.4),wall,m);prog();await frame();
    }
    v.pause();
@@ -655,7 +681,20 @@ $('looks').innerHTML=LOOKS.map(l=>`<button class="chip" data-l="${l.id}" aria-pr
 $('looks').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.look=b.dataset.l;$('looks').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!run)drawPoster()};
 $('fmt').onclick=e=>{const b=e.target.closest('button');if(!b||run)return;S.fmt=b.dataset.f;$('fmt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPoster()};
 const tg=(id,k)=>$(id).onclick=()=>{S[k]=!S[k];$(id).setAttribute('aria-pressed',S[k])};
-tg('tgMusic','music');tg('tgSound','sound');tg('tgCards','cards');tg('tgStamp','stamp');tg('tgRoll','roll');
+tg('tgFade','fade');tg('tgVig','vig');['tgVig'].forEach(id=>$(id).addEventListener('click',()=>{if(!run)drawPoster()}));
+const mmss=t=>`${Math.floor(t/60)}:${pad(Math.floor(t%60))}`;
+$('bgm').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.bgm=b.dataset.b;$('bgm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('songBox').hidden=S.bgm!=='song'};
+$('songIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ $('songPick').textContent='読み込み中…';
+ try{const data=await f.arrayBuffer();const ac=new (window.AudioContext||window.webkitAudioContext)();const buf=await ac.decodeAudioData(data.slice(0));ac.close();
+  S.song={name:f.name.replace(/\.[^.]+$/,''),data,dur:buf.duration};S.songOff=0;
+  $('songPick').textContent='♪ '+S.song.name+'(変更)';$('songCtl').hidden=false;$('songOff').max=Math.max(0,buf.duration-4).toFixed(1);$('songOff').value=0;$('songTxt').textContent='0:00から';
+ }catch(err){S.song=null;$('songPick').textContent='曲を選ぶ(mp3・m4aなど)';toast('この曲は読み込めませんでした。別のファイルを選んでください')}};
+$('songOff').oninput=()=>{S.songOff=+$('songOff').value;$('songTxt').textContent=mmss(S.songOff)+'から'};
+let tryAc=null;
+$('songTry').onclick=async()=>{if(!S.song)return;if(tryAc){tryAc.close();tryAc=null;$('songTry').textContent='▶ この位置から10秒聴く';return}
+ tryAc=new (window.AudioContext||window.webkitAudioContext)();await tryAc.resume();const a=tryAc;$('songTry').textContent='■ 止める';
+ try{const buf=await a.decodeAudioData(S.song.data.slice(0));const src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.start(0,S.songOff,10);src.onended=()=>{if(tryAc===a){a.close();tryAc=null;$('songTry').textContent='▶ この位置から10秒聴く'}}}catch(e){}};tg('tgSound','sound');tg('tgCards','cards');tg('tgStamp','stamp');tg('tgRoll','roll');
 ['tgStamp','tgRoll'].forEach(id=>$(id).addEventListener('click',()=>{if(!run)drawPoster()}));
 let ttlT;$('ttl').oninput=()=>{clearTimeout(ttlT);ttlT=setTimeout(()=>{if(!run)drawPoster()},300)};
 $('dir').onchange=()=>{try{localStorage.setItem('c4dir',$('dir').value.trim())}catch(e){}};
